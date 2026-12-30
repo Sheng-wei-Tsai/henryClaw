@@ -1,6 +1,6 @@
 # 這個 workflow 會接手指定 issue，執行 Copilot CLI，並把結果回寫到 issue comment 與 issue branch。
 # 注意：整個流程直接跑在 GitHub Actions runner 上，這份 YAML 本身沒有使用 Docker container。
-name: '處理複雜工作'
+name: 'Run a coding task'
 
 # 支援兩種觸發方式：
 # 1. workflow_dispatch：從 GitHub Actions UI 手動填參數後執行
@@ -162,7 +162,7 @@ jobs:
           fi
 
           # 沒有既有留言時，就在 issue 上建立一則新的進度 comment。
-          comment_body="$(printf '🤖 任務已承接，正在準備執行環境...\n\n- run_id: `%s`\n\n%s' \
+          comment_body="$(printf '🤖 Task accepted. Preparing the environment...\n\n- run_id: `%s`\n\n%s' \
             "${GITHUB_RUN_ID}" "${BRAIN_META}")"
 
           response="$(bash .github/scripts/gh-api-with-retry.sh \
@@ -230,7 +230,7 @@ jobs:
         run: |
           set -euo pipefail
           body_file="${RUNNER_TEMP}/comment-body.json"
-          running_body="$(printf '⚙️ 正在執行中...\n\n%s' "${BRAIN_META}")"
+          running_body="$(printf '⚙️ Task in progress...\n\n%s' "${BRAIN_META}")"
 
           # 用 Node 組 JSON body，避免 shell 直接處理換行與跳脫字元。
           node .github/scripts/build-comment-body-json.mjs \
@@ -306,9 +306,9 @@ jobs:
           # 若輸出看起來是認證失敗，就補上一段排錯說明，方便使用者自行檢查 token。
           if grep -Eq 'No authentication information found|Authentication failed' "${RESULT_FILE}" 2>/dev/null; then
             printf '\n## Authentication Help\n\n' >> "${RESULT_FILE}"
-            printf -- '- `coding-agent.yml` 會使用 `GH_CODESPACE_TOKEN`（若未設定則 fallback 到 `GH_ISSUES_TOKEN`）作為 `copilot` CLI 的 GitHub 驗證 token。\n' >> "${RESULT_FILE}"
-            printf -- '- 若你使用 fine-grained PAT，請確認它對目標 repo 有存取權，並額外開啟 **Copilot Requests** 權限。\n' >> "${RESULT_FILE}"
-            printf -- '- 若你使用 classic PAT，請確認這個 GitHub 帳號本身可使用 GitHub Copilot，且 token 尚未過期。\n' >> "${RESULT_FILE}"
+            printf -- '- `coding-agent.yml` authenticates the `copilot` CLI with `GH_CODESPACE_TOKEN`. If it is unset, the workflow uses `GH_ISSUES_TOKEN`.\n' >> "${RESULT_FILE}"
+            printf -- '- For a fine-grained PAT, allow access to the target repository and enable **Copilot Requests**.\n' >> "${RESULT_FILE}"
+            printf -- '- For a classic PAT, check that the GitHub account has access to GitHub Copilot and that the token has not expired.\n' >> "${RESULT_FILE}"
           fi
 
           # 確保輸出中一定帶有 BRAIN_META，方便後續系統辨識來源。
@@ -471,7 +471,7 @@ jobs:
           if [[ -f "${RESULT_FILE}" && -s "${RESULT_FILE}" ]]; then
             summary="$(cat "${RESULT_FILE}")"
           else
-            summary="$(printf '❌ 執行失敗（run_id=%s）。請查看 workflow 執行記錄：%s/%s/actions/runs/%s。\n\n%s' \
+            summary="$(printf '❌ Task failed (run_id=%s). See the workflow log at %s/%s/actions/runs/%s\n\n%s' \
               "${GITHUB_RUN_ID}" "${GITHUB_SERVER_URL}" "${GITHUB_REPOSITORY}" "${GITHUB_RUN_ID}" "${BRAIN_META}")"
           fi
 
